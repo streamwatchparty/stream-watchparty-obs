@@ -97,12 +97,16 @@ runs:
       run: |
         : Create Summary 📊
 
-        local -a ccache_data
-        if (( ${+RUNNER_DEBUG} )) {
-          setopt XTRACE
-          ccache_data=("${(fA)$(ccache -s -vv)}")
+        local -a ccache_data=()
+        if (( ${+commands[ccache]} )) {
+          if (( ${+RUNNER_DEBUG} )) {
+            setopt XTRACE
+            ccache_data=("${(fA)$(ccache -s -vv)}")
+          } else {
+            ccache_data=("${(fA)$(ccache -s)}")
+          }
         } else {
-          ccache_data=("${(fA)$(ccache -s)}")
+          ccache_data=('ccache not installed; skipped')
         }
 
         print '### ${{ runner.os }} Ccache Stats (${{ inputs.target }})' >> $GITHUB_STEP_SUMMARY

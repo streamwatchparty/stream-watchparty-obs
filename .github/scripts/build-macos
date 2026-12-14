@@ -102,6 +102,9 @@ build() {
   if (( debug )) cmake_args+=(--debug-output)
 
   cmake_args+=(--preset 'macos-ci')
+  if (( ! ${+commands[ccache]} )) {
+    cmake_args+=(-DENABLE_CCACHE=OFF)
+  }
 
   typeset -gx NSUnbufferedIO=YES
 
@@ -115,7 +118,7 @@ build() {
 
   log_group "Building ${product_name}..."
   run_xcodebuild() {
-    if (( debug )) {
+    if (( debug )) || (( ! ${+commands[xcbeautify]} )) {
       xcodebuild ${@}
     } else {
       if [[ ${GITHUB_EVENT_NAME} == push ]] {
