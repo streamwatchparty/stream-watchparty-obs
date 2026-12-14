@@ -13,7 +13,7 @@ Official OBS Studio plugin for [Stream Watchparty](https://streamwatchparty.com)
 
 Download the latest release for your OS from [Releases](https://github.com/streamwatchparty/stream-watchparty-obs/releases) or [GitHub Actions](https://github.com/streamwatchparty/stream-watchparty-obs/actions):
 
-- **Windows (OBS 31+):** Extract the `-windows-x64.zip` archive into `C:\ProgramData\obs-studio\plugins\` (so `stream-watchparty\bin\64bit\stream-watchparty.dll` exists) and restart OBS. Open **Docks → Stream Watchparty**.
+- **Windows (Recommended — 1-Click Installer):** Close OBS Studio, run `stream-watchparty-*-windows-x64-Installer.exe`, and reopen OBS. Automatically detects OBS Studio 33+ vs. 28–32, installs into `C:\ProgramData\obs-studio\plugins\stream-watchparty\`, and registers a standard Windows uninstaller. *(Portable manual option: extract `-windows-x64.zip` into `C:\ProgramData\obs-studio\plugins\` and restart OBS.)* Then open **Docks → Stream Watchparty**.
 - **macOS (OBS 31+):** Run the `.pkg` installer and restart OBS.
 - **Ubuntu 24.04 (OBS 31+):** Install the `.deb` package (`sudo dpkg -i stream-watchparty-*.deb`) and restart OBS.
 
@@ -23,6 +23,12 @@ Download the latest release for your OS from [Releases](https://github.com/strea
 2. Click **Connect Stream Watchparty** and click **Approve OBS Studio** in your browser.
 3. Choose your **Target Watchparty Room** (or keep **Auto-create**) and leave **Auto-stream when OBS goes live** checked.
 4. Click **Start Streaming** in OBS as usual — your Discord Watchparty goes live automatically!
+
+## Code Signing Policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for signing status, covered Windows artifacts, and build provenance details.
 
 ## License
 

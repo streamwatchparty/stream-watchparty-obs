@@ -42,7 +42,7 @@ namespace {
 const char *kApiHost = "streamwatchparty.com";
 #else
 const char *kApiBase = "https://streamwatchparty.com";
-const char *kUserAgent = "StreamWatchparty-OBS/1.0.2";
+const char *kUserAgent = "StreamWatchparty-OBS/1.0.3";
 #endif
 
 #if defined(_WIN32) || defined(__APPLE__)
@@ -86,7 +86,7 @@ QString winHttpErrMsg(const QString &prefix)
 SwpHttpResponse runWinHttpRequest(const SwpHttpRequest &req)
 {
 	SwpHttpResponse resp;
-	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.2";
+	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.3";
 	DWORD autoAccess = WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;
 	WinHttpHandle session(WinHttpOpen(ua, autoAccess, nullptr, nullptr, 0));
 	if (!session.h) {
