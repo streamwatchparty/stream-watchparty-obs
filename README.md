@@ -24,11 +24,13 @@ Download the latest release for your OS from [Releases](https://github.com/strea
 3. Choose your **Target Watchparty Room** (or keep **Auto-create**) and leave **Auto-stream when OBS goes live** checked.
 4. Click **Start Streaming** in OBS as usual — your Discord Watchparty goes live automatically!
 
-## Code Signing Policy
+## Code Signing Status
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+Windows Authenticode code signing is currently **pending** (planning to reapply for open-source signing via [SignPath Foundation](https://signpath.org) once the plugin gains community adoption). Until signing is active, Windows releases ship unsigned with `CHECKSUMS.txt` SHA-256 verification hashes.
 
-See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for signing status, covered Windows artifacts, and build provenance details.
+> **Windows 11 Smart App Control users:** If your PC blocks unsigned DLLs at load time, you can still stream directly into Stream Watchparty Discord Activities using **Aitum Multistream** or **OBS Multi-RTMP** via Watchparty Studio at [streamwatchparty.com](https://streamwatchparty.com).
+
+See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for covered artifacts, build provenance, and security controls.
 
 ## License
 

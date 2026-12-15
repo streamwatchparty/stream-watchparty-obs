@@ -1,6 +1,6 @@
 # Code Signing Policy
 
-> Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+> **Status:** Windows code signing is currently pending open-source approval (planned via [SignPath Foundation](https://signpath.org)). Releases currently ship unsigned with `CHECKSUMS.txt` SHA-256 verification hashes.
 
 ## Overview & Status
 
