@@ -31,6 +31,7 @@ To keep broadcast ingest free and abuse-free, going live requires a free Stream 
 
 - **Instant approval:** Connect a **Twitch Affiliate or Partner** account, or verify a **YouTube channel (100+ subscribers)**.
 - **Manual approval:** Streaming on Kick, SOOP, CHZZK, Nimo TV, or a smaller/new channel? Submit a quick creator access request directly inside Watchparty Studio.
+- **Public vs. Private Rooms:** Broadcasting to a **Public** Watchparty room requires starting your linked **Twitch or YouTube** stream in OBS alongside the plugin (within 2 minutes). **Private** rooms can broadcast standalone for testing or friends-only watchparties without streaming to another platform.
 
 ## Code Signing Status
 
