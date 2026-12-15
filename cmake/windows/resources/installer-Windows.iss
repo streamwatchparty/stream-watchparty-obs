@@ -114,12 +114,16 @@ end;
 function IsObsRunning(): Boolean;
 var
   ResultCode: Integer;
+  SysDir: String;
+  CmdArgs: String;
 begin
   Result := False;
+  SysDir := ExpandConstant('{sys}');
+  CmdArgs := '/C ""' + SysDir + '\tasklist.exe" /FI "IMAGENAME eq obs64.exe" 2>NUL | "' + SysDir + '\find.exe" /I "obs64.exe" >NUL"';
   if Exec(
     ExpandConstant('{cmd}'),
-    '/C tasklist /FI "IMAGENAME eq obs64.exe" 2>NUL | find /I "obs64.exe" >NUL',
-    '',
+    CmdArgs,
+    SysDir,
     SW_HIDE,
     ewWaitUntilTerminated,
     ResultCode

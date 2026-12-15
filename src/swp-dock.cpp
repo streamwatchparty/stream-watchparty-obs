@@ -15,6 +15,7 @@ the Free Software Foundation; either version 2 of the License, or
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
+#include <QFileDevice>
 #include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -28,6 +29,53 @@ the Free Software Foundation; either version 2 of the License, or
 #include <obs-module.h>
 #include <plugin-support.h>
 #include <util/bmem.h>
+
+namespace {
+bool hasControlOrSpace(const QString &s)
+{
+	for (QChar ch : s) {
+		unsigned int u = ch.unicode();
+		if (u <= 0x20 || u == 0x7F) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool isSafeSwpHttpsUrl(const QString &urlStr)
+{
+	QUrl u(urlStr.trimmed());
+	if (!u.isValid()) {
+		return false;
+	}
+	if (u.scheme().compare(QStringLiteral("https"), Qt::CaseInsensitive) != 0) {
+		return false;
+	}
+	if (!u.userInfo().isEmpty()) {
+		return false;
+	}
+	QString host = u.host().toLower();
+	if (host == QStringLiteral("streamwatchparty.com")) {
+		return true;
+	}
+	return host.endsWith(QStringLiteral(".streamwatchparty.com"));
+}
+
+bool isValidManualRtmpUrl(const QString &urlStr)
+{
+	QString trimmed = urlStr.trimmed();
+	if (trimmed.isEmpty() || hasControlOrSpace(trimmed)) {
+		return false;
+	}
+	bool isRtmp = trimmed.startsWith(QStringLiteral("rtmp://"), Qt::CaseInsensitive);
+	bool isRtmps = trimmed.startsWith(QStringLiteral("rtmps://"), Qt::CaseInsensitive);
+	if (!isRtmp && !isRtmps) {
+		return false;
+	}
+	QUrl u(trimmed);
+	return u.isValid() && !u.host().isEmpty();
+}
+} // namespace
 
 SwpDock::SwpDock(QWidget *parent) : QWidget(parent)
 {
@@ -307,6 +355,7 @@ void SwpDock::saveSettings() const
 	if (!f.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
 		return;
 	}
+	f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 	QJsonObject obj;
 	obj.insert(QStringLiteral("plugin_token"), pluginToken_);
 	obj.insert(QStringLiteral("manual_rtmp_url"), manualRtmpUrl_);
@@ -466,6 +515,11 @@ void SwpDock::onCancelLinkClicked()
 
 void SwpDock::onLinkStarted(const QString &code, const QString &verifyUrl)
 {
+	if (!isSafeSwpHttpsUrl(verifyUrl)) {
+		onCancelLinkClicked();
+		footerStatsLabel_->setText(QStringLiteral("Server returned an invalid link URL."));
+		return;
+	}
 	pendingLinkCode_ = code;
 	pollAttempts_ = 0;
 	linkHintLabel_->setText(QStringLiteral("Click \"Approve OBS Studio\" in your browser, then return here."));
@@ -517,11 +571,15 @@ void SwpDock::onSaveManualClicked()
 {
 	QString u = manualUrlEdit_->text().trimmed();
 	QString k = manualKeyEdit_->text().trimmed();
-	if (k.isEmpty()) {
+	if (k.isEmpty() || hasControlOrSpace(k)) {
 		footerStatsLabel_->setText(QStringLiteral("Enter a valid Stream Key."));
 		return;
 	}
 	if (!u.isEmpty()) {
+		if (!isValidManualRtmpUrl(u)) {
+			footerStatsLabel_->setText(QStringLiteral("Enter a valid rtmp:// or rtmps:// server URL."));
+			return;
+		}
 		manualRtmpUrl_ = u;
 	}
 	manualStreamKey_ = k;
@@ -609,7 +667,7 @@ void SwpDock::onCopyRoomLinkClicked()
 void SwpDock::onOpenRoomClicked()
 {
 	QString u = activeRoomUrl();
-	if (!u.isEmpty()) {
+	if (isSafeSwpHttpsUrl(u)) {
 		QDesktopServices::openUrl(QUrl(u));
 	}
 }
@@ -617,8 +675,8 @@ void SwpDock::onOpenRoomClicked()
 void SwpDock::onOpenStudioClicked()
 {
 	QString u = QStringLiteral("https://streamwatchparty.com/studio");
-	if (!lastStatus_.studioUrl.isEmpty()) {
-		u = lastStatus_.studioUrl;
+	if (isSafeSwpHttpsUrl(lastStatus_.studioUrl)) {
+		u = lastStatus_.studioUrl.trimmed();
 	}
 	QDesktopServices::openUrl(QUrl(u));
 }

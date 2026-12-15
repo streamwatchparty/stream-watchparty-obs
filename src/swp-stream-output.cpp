@@ -82,6 +82,31 @@ const char *pickAudioEncoder()
 	}
 	return "ffmpeg_aac";
 }
+
+bool hasInvalidControlOrSpace(const QString &s)
+{
+	for (QChar ch : s) {
+		unsigned int u = ch.unicode();
+		if (u <= 0x20 || u == 0x7F) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool isSafeRtmpUrl(const QString &url)
+{
+	if (url.isEmpty() || hasInvalidControlOrSpace(url)) {
+		return false;
+	}
+	bool isRtmp = url.startsWith(QStringLiteral("rtmp://"), Qt::CaseInsensitive);
+	bool isRtmps = url.startsWith(QStringLiteral("rtmps://"), Qt::CaseInsensitive);
+	if (!isRtmp && !isRtmps) {
+		return false;
+	}
+	int schemeLen = isRtmps ? 8 : 7;
+	return url.size() > schemeLen;
+}
 } // namespace
 
 SwpStreamOutput::SwpStreamOutput(QObject *parent) : QObject(parent), statsTimer_(new QTimer(this))
@@ -103,7 +128,13 @@ bool SwpStreamOutput::isActive() const
 bool SwpStreamOutput::start(const QString &rtmpServerUrl, const QString &streamKey, bool fps60,
 			    bool preferSoftwareFallback)
 {
-	if (shuttingDown_ || rtmpServerUrl.trimmed().isEmpty() || streamKey.trimmed().isEmpty()) {
+	QString server = rtmpServerUrl.trimmed();
+	QString key = streamKey.trimmed();
+	if (shuttingDown_ || server.isEmpty() || key.isEmpty()) {
+		return false;
+	}
+	if (!isSafeRtmpUrl(server) || hasInvalidControlOrSpace(key)) {
+		obs_log(LOG_WARNING, "Rejected invalid RTMP server URL or stream key");
 		return false;
 	}
 	if (isActive()) {
@@ -112,8 +143,8 @@ bool SwpStreamOutput::start(const QString &rtmpServerUrl, const QString &streamK
 
 	releaseHandles();
 
-	lastServer_ = rtmpServerUrl.trimmed();
-	lastKey_ = streamKey.trimmed();
+	lastServer_ = server;
+	lastKey_ = key;
 	lastFps60_ = fps60;
 
 	EncoderCandidate vCand = pickBestH264Encoder(preferSoftwareFallback);

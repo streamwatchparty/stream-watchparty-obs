@@ -45,6 +45,19 @@ const char *kApiBase = "https://streamwatchparty.com";
 const char *kUserAgent = "StreamWatchparty-OBS/1.0.3";
 #endif
 
+QString sanitizeHeaderToken(const QString &raw)
+{
+	QString out;
+	out.reserve(raw.size());
+	for (QChar ch : raw) {
+		unsigned int u = ch.unicode();
+		if (u >= 0x21 && u <= 0x7E) {
+			out.append(ch);
+		}
+	}
+	return out;
+}
+
 #if defined(_WIN32) || defined(__APPLE__)
 constexpr qsizetype kMaxRespBytes = 2 * 1024 * 1024;
 
@@ -120,13 +133,17 @@ SwpHttpResponse runWinHttpRequest(const SwpHttpRequest &req)
 		return resp;
 	}
 
+	DWORD redirPolicy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+	WinHttpSetOption(reqH.h, WINHTTP_OPTION_REDIRECT_POLICY, &redirPolicy, sizeof(redirPolicy));
+
 	std::wstring wHeaders;
 	if (req.method == QStringLiteral("POST")) {
 		wHeaders += L"Content-Type: application/json\r\n";
 	}
-	if (!req.pluginToken.isEmpty()) {
+	QString safeTok = sanitizeHeaderToken(req.pluginToken);
+	if (!safeTok.isEmpty()) {
 		wHeaders += L"X-SWP-Plugin-Token: ";
-		wHeaders += req.pluginToken.toStdWString();
+		wHeaders += safeTok.toStdWString();
 		wHeaders += L"\r\n";
 	}
 
@@ -208,7 +225,12 @@ SwpHttpResponse runCurlRequest(const SwpHttpRequest &req)
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, kUserAgent);
 	curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT_MS, static_cast<long>(req.timeoutMs));
 	curl_easy_setopt(curl, CURLOPT_TIMEOUT_MS, static_cast<long>(req.timeoutMs));
-	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+	curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
+	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+#ifdef CURLOPT_PROTOCOLS_STR
+	curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "https");
+#endif
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, curlWriteCb);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, &resp.body);
 
@@ -217,8 +239,9 @@ SwpHttpResponse runCurlRequest(const SwpHttpRequest &req)
 		hdrs = curl_slist_append(hdrs, "Content-Type: application/json");
 	}
 	std::string tokHdr;
-	if (!req.pluginToken.isEmpty()) {
-		tokHdr = "X-SWP-Plugin-Token: " + req.pluginToken.toStdString();
+	QString safeTok = sanitizeHeaderToken(req.pluginToken);
+	if (!safeTok.isEmpty()) {
+		tokHdr = "X-SWP-Plugin-Token: " + safeTok.toStdString();
 		hdrs = curl_slist_append(hdrs, tokHdr.c_str());
 	}
 	if (hdrs) {
@@ -271,12 +294,14 @@ void SwpApi::sendRequest(const SwpHttpRequest &req, SwpHttpCallback cb)
 #else
 	QUrl url(QString::fromUtf8(kApiBase) + req.path);
 	QNetworkRequest netReq(url);
+	netReq.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
 	if (req.method == QStringLiteral("POST")) {
 		netReq.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
 	}
 	netReq.setRawHeader("User-Agent", kUserAgent);
-	if (!req.pluginToken.isEmpty()) {
-		netReq.setRawHeader("X-SWP-Plugin-Token", req.pluginToken.toUtf8());
+	QString safeTok = sanitizeHeaderToken(req.pluginToken);
+	if (!safeTok.isEmpty()) {
+		netReq.setRawHeader("X-SWP-Plugin-Token", safeTok.toUtf8());
 	}
 	netReq.setTransferTimeout(req.timeoutMs);
 
