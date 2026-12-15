@@ -21,8 +21,16 @@ Download the latest release for your OS from [Releases](https://github.com/strea
 
 1. In OBS Studio, open **Docks → Stream Watchparty**.
 2. Click **Connect Stream Watchparty** and click **Approve OBS Studio** in your browser.
-3. Choose your **Target Watchparty Room** (or keep **Auto-create**) and leave **Auto-stream when OBS goes live** checked.
-4. Click **Start Streaming** in OBS as usual — your Discord Watchparty goes live automatically!
+3. If this is your first time broadcasting, complete one-time **Creator Verification** in Watchparty Studio (see below).
+4. Choose your **Target Watchparty Room** (or keep **Auto-create**) and leave **Auto-stream when OBS goes live** checked.
+5. Click **Start Streaming** in OBS as usual — your Discord Watchparty goes live automatically!
+
+## Creator Access (Free — Anti-Abuse Verification)
+
+To keep broadcast ingest free and abuse-free, going live requires a free Stream Watchparty account verified in **Watchparty Studio** using one of the following:
+
+- **Instant approval:** Connect a **Twitch Affiliate or Partner** account, or verify a **YouTube channel (100+ subscribers)**.
+- **Manual approval:** Streaming on Kick, SOOP, CHZZK, Nimo TV, or a smaller/new channel? Submit a quick creator access request directly inside Watchparty Studio.
 
 ## Code Signing Status
 
