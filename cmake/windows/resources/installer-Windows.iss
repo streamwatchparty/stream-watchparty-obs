@@ -2,7 +2,7 @@
   #define MyAppName "Stream Watchparty"
 #endif
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.3"
+  #define MyAppVersion "1.0.4"
 #endif
 #ifndef MyAppPublisher
   #define MyAppPublisher "Stream Watchparty"
