@@ -10,6 +10,7 @@ the Free Software Foundation; either version 2 of the License, or
 
 #include "swp-dock.hpp"
 
+#include <QAbstractItemView>
 #include <QApplication>
 #include <QClipboard>
 #include <QDesktopServices>
@@ -17,11 +18,13 @@ the Free Software Foundation; either version 2 of the License, or
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
+#include <QFontMetrics>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScrollArea>
+#include <QStandardItemModel>
 #include <QSysInfo>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -75,6 +78,30 @@ bool isValidManualRtmpUrl(const QString &urlStr)
 	QUrl u(trimmed);
 	return u.isValid() && !u.host().isEmpty();
 }
+
+QString normalizeSharePolicy(const QString &raw)
+{
+	QString val = raw.trimmed().toLower();
+	if (val == QStringLiteral("private_rooms_ok") || val == QStringLiteral("own_room_only")) {
+		return val;
+	}
+	return QStringLiteral("all_rooms_ok");
+}
+
+void adjustComboPopupWidth(QComboBox *combo)
+{
+	if (!combo || !combo->view()) {
+		return;
+	}
+	combo->view()->setTextElideMode(Qt::ElideRight);
+	int maxW = combo->width();
+	QFontMetrics fm = combo->fontMetrics();
+	for (int i = 0; i < combo->count(); ++i) {
+		int w = fm.horizontalAdvance(combo->itemText(i)) + 36;
+		maxW = qMax(maxW, qMin(w, 340));
+	}
+	combo->view()->setMinimumWidth(maxW);
+}
 } // namespace
 
 SwpDock::SwpDock(QWidget *parent) : QWidget(parent)
@@ -98,6 +125,7 @@ SwpDock::SwpDock(QWidget *parent) : QWidget(parent)
 	connect(api_, &SwpApi::linkPollResult, this, &SwpDock::onLinkPollResult);
 	connect(api_, &SwpApi::statusLoaded, this, &SwpDock::onStatusLoaded);
 	connect(api_, &SwpApi::authInvalid, this, &SwpDock::onAuthInvalid);
+	connect(api_, &SwpApi::configSaved, this, &SwpDock::onConfigSaved);
 	connect(api_, &SwpApi::apiError, this, &SwpDock::onApiError);
 
 	connect(output_, &SwpStreamOutput::started, this, &SwpDock::onStreamStarted);
@@ -251,12 +279,33 @@ void SwpDock::buildUi()
 	auto *roomRow = new QHBoxLayout();
 	roomCombo_ = new QComboBox(connectedView_);
 	roomCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	refreshRoomsBtn_ = new QPushButton(QStringLiteral("Refresh"), connectedView_);
-	refreshRoomsBtn_->setStyleSheet(QStringLiteral("padding: 3px 8px; font-size: 11px;"));
+	roomCombo_->view()->setTextElideMode(Qt::ElideRight);
+	refreshRoomsBtn_ = new QPushButton(QStringLiteral("↻"), connectedView_);
+	refreshRoomsBtn_->setFixedWidth(28);
+	refreshRoomsBtn_->setStyleSheet(QStringLiteral("padding: 3px; font-size: 13px;"));
 	refreshRoomsBtn_->setToolTip(QStringLiteral("Refresh rooms & creator status"));
 	roomRow->addWidget(roomCombo_, 1);
 	roomRow->addWidget(refreshRoomsBtn_);
 	connLayout->addLayout(roomRow);
+
+	auto *shareLbl = new QLabel(QStringLiteral("Discord Watchparty Sharing:"), connectedView_);
+	shareLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
+	connLayout->addWidget(shareLbl);
+
+	sharePolicyCombo_ = new QComboBox(connectedView_);
+	sharePolicyCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	sharePolicyCombo_->view()->setTextElideMode(Qt::ElideRight);
+	QString tipAll = QStringLiteral("Any Watchparty — Public & Private (Recommended)");
+	QString tipPriv = QStringLiteral("My Room + Private Friend Watchparties only");
+	QString tipOwn = QStringLiteral("Only your own Watchparty room can play your feed");
+	sharePolicyCombo_->addItem(QStringLiteral("Public & Private (Rec.)"), QStringLiteral("all_rooms_ok"));
+	sharePolicyCombo_->setItemData(0, tipAll, Qt::ToolTipRole);
+	sharePolicyCombo_->addItem(QStringLiteral("Private Friend Rooms"), QStringLiteral("private_rooms_ok"));
+	sharePolicyCombo_->setItemData(1, tipPriv, Qt::ToolTipRole);
+	sharePolicyCombo_->addItem(QStringLiteral("My Room Only"), QStringLiteral("own_room_only"));
+	sharePolicyCombo_->setItemData(2, tipOwn, Qt::ToolTipRole);
+	adjustComboPopupWidth(sharePolicyCombo_);
+	connLayout->addWidget(sharePolicyCombo_);
 
 	auto *qualLbl = new QLabel(QStringLiteral("Discord Activity Quality:"), connectedView_);
 	qualLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
@@ -302,6 +351,7 @@ void SwpDock::buildUi()
 	connect(openStudioBtn_, &QPushButton::clicked, this, &SwpDock::onOpenStudioClicked);
 	connect(refreshRoomsBtn_, &QPushButton::clicked, this, &SwpDock::onRefreshClicked);
 	connect(roomCombo_, &QComboBox::currentIndexChanged, this, &SwpDock::onRoomComboChanged);
+	connect(sharePolicyCombo_, &QComboBox::currentIndexChanged, this, &SwpDock::onSharePolicyComboChanged);
 	connect(qualityCombo_, &QComboBox::currentIndexChanged, this, &SwpDock::onQualityComboChanged);
 	connect(autoSyncCheck_, &QCheckBox::toggled, this, &SwpDock::onAutoSyncToggled);
 	connect(startStopBtn_, &QPushButton::clicked, this, &SwpDock::onStartStopClicked);
@@ -342,6 +392,7 @@ void SwpDock::loadSettings()
 	}
 	manualStreamKey_ = obj.value(QStringLiteral("manual_stream_key")).toString().trimmed();
 	targetRoomId_ = obj.value(QStringLiteral("target_room_id")).toString().trimmed();
+	sharePolicy_ = normalizeSharePolicy(obj.value(QStringLiteral("share_policy")).toString());
 	autoSync_ = obj.value(QStringLiteral("auto_sync")).toBool(true);
 	fps60_ = obj.value(QStringLiteral("fps_60")).toBool(false);
 
@@ -350,6 +401,7 @@ void SwpDock::loadSettings()
 	manualKeyEdit_->setText(manualStreamKey_);
 	autoSyncCheck_->setChecked(autoSync_);
 	qualityCombo_->setCurrentIndex(fps60_ ? 1 : 0);
+	syncSharePolicyCombo();
 	updatingCombos_ = false;
 }
 
@@ -370,6 +422,7 @@ void SwpDock::saveSettings() const
 	obj.insert(QStringLiteral("manual_rtmp_url"), manualRtmpUrl_);
 	obj.insert(QStringLiteral("manual_stream_key"), manualStreamKey_);
 	obj.insert(QStringLiteral("target_room_id"), targetRoomId_);
+	obj.insert(QStringLiteral("share_policy"), sharePolicy_);
 	obj.insert(QStringLiteral("auto_sync"), autoSync_);
 	obj.insert(QStringLiteral("fps_60"), fps60_);
 	f.write(QJsonDocument(obj).toJson(QJsonDocument::Indented));
@@ -464,7 +517,8 @@ void SwpDock::refreshUiState()
 			eligLabel_->setStyleSheet(QStringLiteral("font-size: 11px; color: #fbbf24;"));
 		}
 		startStopBtn_->setEnabled(live || canStream);
-		roomCombo_->setEnabled(true);
+		roomCombo_->setEnabled(lastStatus_.eligible);
+		sharePolicyCombo_->setEnabled(lastStatus_.eligible);
 		refreshRoomsBtn_->setEnabled(true);
 		openStudioBtn_->setVisible(true);
 	} else if (hasManual) {
@@ -473,9 +527,12 @@ void SwpDock::refreshUiState()
 		eligLabel_->setStyleSheet(QStringLiteral("font-size: 11px; color: #4ade80;"));
 		startStopBtn_->setEnabled(true);
 		roomCombo_->setEnabled(false);
+		sharePolicyCombo_->setEnabled(false);
 		refreshRoomsBtn_->setEnabled(false);
 		openStudioBtn_->setVisible(true);
 	}
+
+	syncSharePolicyCombo();
 
 	bool showKill = !live && hasAuth && !lastStatus_.lastKillReason.isEmpty();
 	killReasonBanner_->setVisible(showKill);
@@ -489,16 +546,51 @@ void SwpDock::refreshUiState()
 	openRoomBtn_->setEnabled(!roomUrl.isEmpty());
 }
 
+void SwpDock::syncSharePolicyCombo()
+{
+	if (!sharePolicyCombo_) {
+		return;
+	}
+	bool prev = updatingCombos_;
+	updatingCombos_ = true;
+	bool isRelay = (targetRoomId_ == QStringLiteral("__relay_only__"));
+	sharePolicy_ = normalizeSharePolicy(sharePolicy_);
+	if (isRelay && sharePolicy_ == QStringLiteral("own_room_only")) {
+		sharePolicy_ = QStringLiteral("all_rooms_ok");
+	}
+	auto *model = qobject_cast<QStandardItemModel *>(sharePolicyCombo_->model());
+	int matchedIdx = 0;
+	for (int i = 0; i < sharePolicyCombo_->count(); ++i) {
+		QString val = sharePolicyCombo_->itemData(i).toString();
+		if (model) {
+			if (QStandardItem *it = model->item(i)) {
+				it->setEnabled(!(isRelay && val == QStringLiteral("own_room_only")));
+			}
+		}
+		if (val == sharePolicy_) {
+			matchedIdx = i;
+		}
+	}
+	sharePolicyCombo_->setCurrentIndex(matchedIdx);
+	sharePolicyCombo_->setToolTip(sharePolicyCombo_->currentData(Qt::ToolTipRole).toString());
+	adjustComboPopupWidth(sharePolicyCombo_);
+	updatingCombos_ = prev;
+}
+
 QString SwpDock::activeRoomUrl() const
 {
-	if (!lastStatus_.liveRoomUrl.isEmpty()) {
+	if (targetRoomId_ == QStringLiteral("__relay_only__")) {
+		return QString();
+	}
+	QString studioUrl = QStringLiteral("https://streamwatchparty.com/studio");
+	if (!lastStatus_.liveRoomUrl.isEmpty() && lastStatus_.liveRoomUrl != studioUrl) {
 		return lastStatus_.liveRoomUrl;
 	}
 	QString rid = targetRoomId_;
 	if (rid.isEmpty() && roomCombo_->currentIndex() > 0) {
 		rid = roomCombo_->currentData().toString();
 	}
-	if (!rid.isEmpty()) {
+	if (!rid.isEmpty() && rid != QStringLiteral("__relay_only__")) {
 		return QStringLiteral("https://streamwatchparty.com/rooms/") + rid;
 	}
 	return QString();
@@ -633,11 +725,34 @@ void SwpDock::onRoomComboChanged(int index)
 		return;
 	}
 	targetRoomId_ = (index >= 0) ? roomCombo_->itemData(index).toString() : QString();
+	roomCombo_->setToolTip(roomCombo_->currentData(Qt::ToolTipRole).toString());
+	syncSharePolicyCombo();
 	saveSettings();
 	if (!pluginToken_.isEmpty()) {
-		api_->saveConfig(pluginToken_, targetRoomId_);
+		api_->saveConfig(pluginToken_, targetRoomId_, sharePolicy_);
 	}
 	refreshUiState();
+}
+
+void SwpDock::onSharePolicyComboChanged(int index)
+{
+	if (updatingCombos_ || index < 0) {
+		return;
+	}
+	sharePolicy_ = normalizeSharePolicy(sharePolicyCombo_->itemData(index).toString());
+	sharePolicyCombo_->setToolTip(sharePolicyCombo_->currentData(Qt::ToolTipRole).toString());
+	saveSettings();
+	if (!pluginToken_.isEmpty()) {
+		api_->saveConfig(pluginToken_, targetRoomId_, sharePolicy_);
+	}
+	refreshUiState();
+}
+
+void SwpDock::onConfigSaved()
+{
+	if (!pluginToken_.isEmpty()) {
+		api_->fetchMe(pluginToken_);
+	}
 }
 
 void SwpDock::onQualityComboChanged(int index)
@@ -703,19 +818,29 @@ void SwpDock::onStatusLoaded(const SwpStatusPayload &payload)
 	if (!payload.targetRoomId.isEmpty() || targetRoomId_.isEmpty()) {
 		targetRoomId_ = payload.targetRoomId;
 	}
+	sharePolicy_ = normalizeSharePolicy(payload.sharePolicy);
 
 	updatingCombos_ = true;
 	roomCombo_->clear();
-	roomCombo_->addItem(QStringLiteral("Auto-create / Latest Live Room"), QString());
+	roomCombo_->addItem(QStringLiteral("Auto-create / Latest Room"), QString());
+	QString autoTip = QStringLiteral("Auto-create a Public room or reuse your latest live room");
+	roomCombo_->setItemData(0, autoTip, Qt::ToolTipRole);
+	QString relayTip = QStringLiteral("Stream in Discord Watchparties without opening your own room");
 	int matchedIdx = 0;
 	for (const SwpRoomInfo &rm : payload.hostedRooms) {
 		QString label = rm.isPrivate ? rm.title + QStringLiteral(" (Private)") : rm.title;
 		roomCombo_->addItem(label, rm.id);
+		int idx = roomCombo_->count() - 1;
+		QString tip = (rm.id == QStringLiteral("__relay_only__")) ? relayTip : label;
+		roomCombo_->setItemData(idx, tip, Qt::ToolTipRole);
 		if (rm.id == targetRoomId_) {
-			matchedIdx = roomCombo_->count() - 1;
+			matchedIdx = idx;
 		}
 	}
 	roomCombo_->setCurrentIndex(matchedIdx);
+	roomCombo_->setToolTip(roomCombo_->currentData(Qt::ToolTipRole).toString());
+	adjustComboPopupWidth(roomCombo_);
+	syncSharePolicyCombo();
 	updatingCombos_ = false;
 
 	refreshUiState();

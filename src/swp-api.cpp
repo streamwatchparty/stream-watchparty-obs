@@ -42,7 +42,7 @@ namespace {
 const char *kApiHost = "streamwatchparty.com";
 #else
 const char *kApiBase = "https://streamwatchparty.com";
-const char *kUserAgent = "StreamWatchparty-OBS/1.0.5";
+const char *kUserAgent = "StreamWatchparty-OBS/1.0.6";
 #endif
 
 QString sanitizeHeaderToken(const QString &raw)
@@ -99,7 +99,7 @@ QString winHttpErrMsg(const QString &prefix)
 SwpHttpResponse runWinHttpRequest(const SwpHttpRequest &req)
 {
 	SwpHttpResponse resp;
-	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.5";
+	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.6";
 	DWORD autoAccess = WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;
 	WinHttpHandle session(WinHttpOpen(ua, autoAccess, nullptr, nullptr, 0));
 	if (!session.h) {
@@ -441,6 +441,8 @@ void SwpApi::fetchMe(const QString &pluginToken)
 		p.rtmpServerUrl = obj.value(QStringLiteral("rtmp_server_url")).toString().trimmed();
 		p.streamKey = obj.value(QStringLiteral("stream_key")).toString().trimmed();
 		p.targetRoomId = obj.value(QStringLiteral("target_room_id")).toString().trimmed();
+		QString policy = obj.value(QStringLiteral("share_policy")).toString().trimmed();
+		p.sharePolicy = policy.isEmpty() ? QStringLiteral("all_rooms_ok") : policy;
 		p.liveRoomUrl = obj.value(QStringLiteral("live_room_url")).toString().trimmed();
 		p.isLive = obj.value(QStringLiteral("is_live")).toBool(false);
 		p.lastKillReason = obj.value(QStringLiteral("last_kill_reason")).toString().trimmed();
@@ -463,10 +465,13 @@ void SwpApi::fetchMe(const QString &pluginToken)
 	});
 }
 
-void SwpApi::saveConfig(const QString &pluginToken, const QString &targetRoomId)
+void SwpApi::saveConfig(const QString &pluginToken, const QString &targetRoomId, const QString &sharePolicy)
 {
 	QJsonObject body;
 	body.insert(QStringLiteral("target_room_id"), targetRoomId);
+	if (!sharePolicy.isEmpty()) {
+		body.insert(QStringLiteral("share_policy"), sharePolicy);
+	}
 
 	SwpHttpRequest req;
 	req.method = QStringLiteral("POST");

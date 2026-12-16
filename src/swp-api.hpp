@@ -33,6 +33,7 @@ struct SwpStatusPayload {
 	QString rtmpServerUrl;
 	QString streamKey;
 	QString targetRoomId;
+	QString sharePolicy = QStringLiteral("all_rooms_ok");
 	QString liveRoomUrl;
 	bool isLive = false;
 	QString lastKillReason;
@@ -66,7 +67,8 @@ public:
 	void startPluginLink(const QString &deviceName);
 	void pollPluginLink(const QString &code);
 	void fetchMe(const QString &pluginToken);
-	void saveConfig(const QString &pluginToken, const QString &targetRoomId);
+	void saveConfig(const QString &pluginToken, const QString &targetRoomId,
+			const QString &sharePolicy = QString());
 	void disconnectToken(const QString &pluginToken);
 
 signals:

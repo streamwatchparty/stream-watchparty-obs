@@ -41,6 +41,7 @@ private slots:
 	void onDisconnectClicked();
 	void onRefreshClicked();
 	void onRoomComboChanged(int index);
+	void onSharePolicyComboChanged(int index);
 	void onQualityComboChanged(int index);
 	void onAutoSyncToggled(bool checked);
 	void onStartStopClicked();
@@ -52,6 +53,7 @@ private slots:
 	void onLinkPollResult(const QString &status, const QString &pluginToken);
 	void onStatusLoaded(const SwpStatusPayload &payload);
 	void onAuthInvalid(const QString &message);
+	void onConfigSaved();
 	void onApiError(const QString &message);
 
 	void onStreamStarted();
@@ -75,6 +77,7 @@ private:
 	QString manualRtmpUrl_;
 	QString manualStreamKey_;
 	QString targetRoomId_;
+	QString sharePolicy_ = QStringLiteral("all_rooms_ok");
 	bool autoSync_ = true;
 	bool fps60_ = false;
 	bool pendingAutoStart_ = false;
@@ -103,6 +106,7 @@ private:
 
 	QComboBox *roomCombo_ = nullptr;
 	QPushButton *refreshRoomsBtn_ = nullptr;
+	QComboBox *sharePolicyCombo_ = nullptr;
 	QComboBox *qualityCombo_ = nullptr;
 	QCheckBox *autoSyncCheck_ = nullptr;
 	QLabel *autoReadyBanner_ = nullptr;
@@ -116,6 +120,7 @@ private:
 	void loadSettings();
 	void saveSettings() const;
 	void refreshUiState();
+	void syncSharePolicyCombo();
 	void setStatusBadge(const QString &text, const QString &bgHex);
 	void startBroadcast(bool fromAutoSync = false);
 	void stopBroadcast();
