@@ -28,6 +28,10 @@ local -a dependencies=("${(fA)$(<${SCRIPT_HOME}/.Aptfile)}")
 local -a install_list
 local binary
 
+if (( ${+CI} )) {
+  sudo rm -f /etc/apt/sources.list.d/*microsoft* /etc/apt/sources.list.d/*azure*
+}
+
 sudo apt-get update -qq
 
 for dependency (${dependencies}) {
