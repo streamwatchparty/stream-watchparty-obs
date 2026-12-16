@@ -235,6 +235,15 @@ void SwpDock::buildUi()
 	eligRow->addWidget(openStudioBtn_);
 	connLayout->addLayout(eligRow);
 
+	killReasonBanner_ = new QLabel(connectedView_);
+	killReasonBanner_->setWordWrap(true);
+	killReasonBanner_->setVisible(false);
+	QString killStyle = QStringLiteral("background-color: #451a03; color: #fde68a; ");
+	killStyle += QStringLiteral("border: 1px solid #92400e; border-radius: 5px; ");
+	killStyle += QStringLiteral("padding: 6px 8px; font-size: 11px;");
+	killReasonBanner_->setStyleSheet(killStyle);
+	connLayout->addWidget(killReasonBanner_);
+
 	auto *roomLbl = new QLabel(QStringLiteral("Target Watchparty Room:"), connectedView_);
 	roomLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
 	connLayout->addWidget(roomLbl);
@@ -466,6 +475,13 @@ void SwpDock::refreshUiState()
 		roomCombo_->setEnabled(false);
 		refreshRoomsBtn_->setEnabled(false);
 		openStudioBtn_->setVisible(true);
+	}
+
+	bool showKill = !live && hasAuth && !lastStatus_.lastKillReason.isEmpty();
+	killReasonBanner_->setVisible(showKill);
+	if (showKill) {
+		QString stopTxt = QStringLiteral("Last stream stopped: ") + lastStatus_.lastKillReason;
+		killReasonBanner_->setText(stopTxt);
 	}
 
 	QString roomUrl = activeRoomUrl();
@@ -794,6 +810,7 @@ void SwpDock::onObsStreamingStopped()
 
 void SwpDock::onStreamStarted()
 {
+	lastStatus_.lastKillReason.clear();
 	liveRefreshTimer_->start();
 	QTimer::singleShot(8000, this, &SwpDock::onLiveRefreshTick);
 	refreshUiState();
@@ -813,6 +830,9 @@ void SwpDock::onStreamStopped(int code, const QString &lastError)
 	}
 	if (!pluginToken_.isEmpty()) {
 		api_->fetchMe(pluginToken_);
+		if (code != 0) {
+			QTimer::singleShot(2500, this, &SwpDock::onRefreshClicked);
+		}
 	}
 }
 

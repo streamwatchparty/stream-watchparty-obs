@@ -42,7 +42,7 @@ namespace {
 const char *kApiHost = "streamwatchparty.com";
 #else
 const char *kApiBase = "https://streamwatchparty.com";
-const char *kUserAgent = "StreamWatchparty-OBS/1.0.4";
+const char *kUserAgent = "StreamWatchparty-OBS/1.0.5";
 #endif
 
 QString sanitizeHeaderToken(const QString &raw)
@@ -99,7 +99,7 @@ QString winHttpErrMsg(const QString &prefix)
 SwpHttpResponse runWinHttpRequest(const SwpHttpRequest &req)
 {
 	SwpHttpResponse resp;
-	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.4";
+	LPCWSTR ua = L"StreamWatchparty-OBS/1.0.5";
 	DWORD autoAccess = WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY;
 	WinHttpHandle session(WinHttpOpen(ua, autoAccess, nullptr, nullptr, 0));
 	if (!session.h) {
@@ -443,6 +443,7 @@ void SwpApi::fetchMe(const QString &pluginToken)
 		p.targetRoomId = obj.value(QStringLiteral("target_room_id")).toString().trimmed();
 		p.liveRoomUrl = obj.value(QStringLiteral("live_room_url")).toString().trimmed();
 		p.isLive = obj.value(QStringLiteral("is_live")).toBool(false);
+		p.lastKillReason = obj.value(QStringLiteral("last_kill_reason")).toString().trimmed();
 		p.viewerCount = obj.value(QStringLiteral("viewer_count")).toInt(0);
 		p.studioUrl = obj.value(QStringLiteral("studio_url")).toString().trimmed();
 

@@ -156,6 +156,14 @@ bool SwpStreamOutput::start(const QString &rtmpServerUrl, const QString &streamK
 	obs_data_set_int(vSettings, "bitrate", fps60 ? 2500 : 2200);
 	obs_data_set_int(vSettings, "keyint_sec", 2);
 	obs_data_set_string(vSettings, "profile", "main");
+	obs_data_set_int(vSettings, "bf", 0);
+	obs_data_set_int(vSettings, "bframe_ref_mode", 0);
+	bool isVideoToolbox = QString::fromUtf8(vCand.id).startsWith(QStringLiteral("com.apple.videotoolbox."));
+	if (isVideoToolbox) {
+		obs_data_set_bool(vSettings, "bframes", false);
+	} else {
+		obs_data_set_int(vSettings, "bframes", 0);
+	}
 	if (!vCand.hardware) {
 		obs_data_set_string(vSettings, "preset", "veryfast");
 		obs_data_set_string(vSettings, "tune", "zerolatency");

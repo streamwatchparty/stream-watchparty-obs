@@ -97,6 +97,7 @@ private:
 
 	QLabel *accountLabel_ = nullptr;
 	QLabel *eligLabel_ = nullptr;
+	QLabel *killReasonBanner_ = nullptr;
 	QPushButton *openStudioBtn_ = nullptr;
 	QPushButton *disconnectBtn_ = nullptr;
 

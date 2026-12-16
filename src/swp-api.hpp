@@ -35,6 +35,7 @@ struct SwpStatusPayload {
 	QString targetRoomId;
 	QString liveRoomUrl;
 	bool isLive = false;
+	QString lastKillReason;
 	int viewerCount = 0;
 	QString studioUrl;
 	QList<SwpRoomInfo> hostedRooms;
