@@ -4,7 +4,7 @@
 
 ## Overview & Status
 
-This policy governs how Windows binaries for **Stream Watchparty for OBS Studio** (`streamwatchparty/stream-watchparty-obs`) are built and signed.
+This policy governs how Windows binaries for **Stream Watchparty** (`streamwatchparty/stream-watchparty-obs`), an independent third-party plugin for OBS Studio, are built and signed.
 
 - **Current Status:** Pending **SignPath Foundation** open-source approval. Until signing credentials are active, Windows releases remain unsigned and are accompanied by `CHECKSUMS.txt` SHA-256 verification hashes. Once approved, Windows binaries will be signed automatically during GitHub Releases.
 - **Verified Publisher:** Signed Windows binaries will display **SignPath Foundation** as the verified publisher.

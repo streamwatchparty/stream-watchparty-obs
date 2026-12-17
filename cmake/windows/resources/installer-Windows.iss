@@ -16,9 +16,9 @@
 
 [Setup]
 AppId={{7E8B42D1-9C4E-4B6A-A8F1-3D5C92E7F4A1}
-AppName={#MyAppName} for OBS Studio
+AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion} for OBS Studio
+AppVerName={#MyAppName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL=https://github.com/streamwatchparty/stream-watchparty-obs/issues
@@ -34,7 +34,7 @@ OutputDir={#OutputDir}
 OutputBaseFilename={#OutputBaseFilename}
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={uninstallexe}
-UninstallDisplayName={#MyAppName} for OBS Studio
+UninstallDisplayName={#MyAppName} (Third-Party OBS Studio Plugin)
 LicenseFile={#LicenseFile}
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -42,8 +42,8 @@ WizardStyle=modern
 CloseApplications=yes
 VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
-VersionInfoDescription=Stream Watchparty Plugin Installer for OBS Studio
-VersionInfoProductName=Stream Watchparty for OBS Studio
+VersionInfoDescription=Stream Watchparty Installer (Third-Party Plugin for OBS Studio)
+VersionInfoProductName={#MyAppName}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

@@ -1,6 +1,8 @@
-# Stream Watchparty for OBS Studio
+# Stream Watchparty
 
-Official OBS Studio plugin for [Stream Watchparty](https://streamwatchparty.com) — broadcast smooth **720p** live video playable natively inside **Discord Activities**, right alongside your existing Twitch, YouTube, or Kick stream.
+Independent third-party plugin for OBS Studio by [Stream Watchparty](https://streamwatchparty.com) — broadcast smooth **720p** live video playable natively inside **Discord Activities**, right alongside your existing Twitch, YouTube, or Kick stream.
+
+> **Disclaimer:** Stream Watchparty is an independent third-party plugin and is not affiliated with, endorsed by, or maintained by the OBS Project.
 
 ## Features
 
@@ -40,6 +42,10 @@ Windows Authenticode code signing is currently **pending** (planning to reapply 
 > **Windows 11 Smart App Control users:** If your PC blocks unsigned DLLs at load time, you can still stream directly into Stream Watchparty Discord Activities using **Aitum Multistream** or **OBS Multi-RTMP** via Watchparty Studio at [streamwatchparty.com](https://streamwatchparty.com).
 
 See [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md) for covered artifacts, build provenance, and security controls.
+
+## Reporting Bugs & Issues
+
+Please report bugs, crashes, or feature requests on [GitHub Issues](https://github.com/streamwatchparty/stream-watchparty-obs/issues).
 
 ## License
 
