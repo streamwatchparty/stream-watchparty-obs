@@ -24,7 +24,6 @@ the Free Software Foundation; either version 2 of the License, or
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QScrollArea>
-#include <QStandardItemModel>
 #include <QSysInfo>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -272,22 +271,6 @@ void SwpDock::buildUi()
 	killReasonBanner_->setStyleSheet(killStyle);
 	connLayout->addWidget(killReasonBanner_);
 
-	auto *roomLbl = new QLabel(QStringLiteral("Target Watchparty Room:"), connectedView_);
-	roomLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
-	connLayout->addWidget(roomLbl);
-
-	auto *roomRow = new QHBoxLayout();
-	roomCombo_ = new QComboBox(connectedView_);
-	roomCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-	roomCombo_->view()->setTextElideMode(Qt::ElideRight);
-	refreshRoomsBtn_ = new QPushButton(QStringLiteral("↻"), connectedView_);
-	refreshRoomsBtn_->setFixedWidth(28);
-	refreshRoomsBtn_->setStyleSheet(QStringLiteral("padding: 3px; font-size: 13px;"));
-	refreshRoomsBtn_->setToolTip(QStringLiteral("Refresh rooms & creator status"));
-	roomRow->addWidget(roomCombo_, 1);
-	roomRow->addWidget(refreshRoomsBtn_);
-	connLayout->addLayout(roomRow);
-
 	auto *shareLbl = new QLabel(QStringLiteral("Discord Watchparty Sharing:"), connectedView_);
 	shareLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
 	connLayout->addWidget(shareLbl);
@@ -306,6 +289,22 @@ void SwpDock::buildUi()
 	sharePolicyCombo_->setItemData(2, tipOwn, Qt::ToolTipRole);
 	adjustComboPopupWidth(sharePolicyCombo_);
 	connLayout->addWidget(sharePolicyCombo_);
+
+	auto *roomLbl = new QLabel(QStringLiteral("Target Watchparty Room:"), connectedView_);
+	roomLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
+	connLayout->addWidget(roomLbl);
+
+	auto *roomRow = new QHBoxLayout();
+	roomCombo_ = new QComboBox(connectedView_);
+	roomCombo_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+	roomCombo_->view()->setTextElideMode(Qt::ElideRight);
+	refreshRoomsBtn_ = new QPushButton(QStringLiteral("↻"), connectedView_);
+	refreshRoomsBtn_->setFixedWidth(28);
+	refreshRoomsBtn_->setStyleSheet(QStringLiteral("padding: 3px; font-size: 13px;"));
+	refreshRoomsBtn_->setToolTip(QStringLiteral("Refresh rooms & creator status"));
+	roomRow->addWidget(roomCombo_, 1);
+	roomRow->addWidget(refreshRoomsBtn_);
+	connLayout->addLayout(roomRow);
 
 	auto *qualLbl = new QLabel(QStringLiteral("Discord Activity Quality:"), connectedView_);
 	qualLbl->setStyleSheet(QStringLiteral("font-size: 11px; color: #94a3b8;"));
@@ -553,21 +552,10 @@ void SwpDock::syncSharePolicyCombo()
 	}
 	bool prev = updatingCombos_;
 	updatingCombos_ = true;
-	bool isRelay = (targetRoomId_ == QStringLiteral("__relay_only__"));
 	sharePolicy_ = normalizeSharePolicy(sharePolicy_);
-	if (isRelay && sharePolicy_ == QStringLiteral("own_room_only")) {
-		sharePolicy_ = QStringLiteral("all_rooms_ok");
-	}
-	auto *model = qobject_cast<QStandardItemModel *>(sharePolicyCombo_->model());
 	int matchedIdx = 0;
 	for (int i = 0; i < sharePolicyCombo_->count(); ++i) {
-		QString val = sharePolicyCombo_->itemData(i).toString();
-		if (model) {
-			if (QStandardItem *it = model->item(i)) {
-				it->setEnabled(!(isRelay && val == QStringLiteral("own_room_only")));
-			}
-		}
-		if (val == sharePolicy_) {
+		if (sharePolicyCombo_->itemData(i).toString() == sharePolicy_) {
 			matchedIdx = i;
 		}
 	}
@@ -726,7 +714,6 @@ void SwpDock::onRoomComboChanged(int index)
 	}
 	targetRoomId_ = (index >= 0) ? roomCombo_->itemData(index).toString() : QString();
 	roomCombo_->setToolTip(roomCombo_->currentData(Qt::ToolTipRole).toString());
-	syncSharePolicyCombo();
 	saveSettings();
 	if (!pluginToken_.isEmpty()) {
 		api_->saveConfig(pluginToken_, targetRoomId_, sharePolicy_);
@@ -741,6 +728,30 @@ void SwpDock::onSharePolicyComboChanged(int index)
 	}
 	sharePolicy_ = normalizeSharePolicy(sharePolicyCombo_->itemData(index).toString());
 	sharePolicyCombo_->setToolTip(sharePolicyCombo_->currentData(Qt::ToolTipRole).toString());
+
+	int relayIdx = roomCombo_->findData(QStringLiteral("__relay_only__"));
+	bool ownOnly = (sharePolicy_ == QStringLiteral("own_room_only"));
+	bool prev = updatingCombos_;
+	updatingCombos_ = true;
+	if (ownOnly) {
+		if (targetRoomId_ == QStringLiteral("__relay_only__")) {
+			targetRoomId_.clear();
+			roomCombo_->setCurrentIndex(0);
+		}
+		if (relayIdx >= 0) {
+			roomCombo_->removeItem(relayIdx);
+		}
+	} else if (relayIdx >= 0) {
+		QString relayLbl = QStringLiteral("None (Private Rooms)");
+		if (sharePolicy_ == QStringLiteral("all_rooms_ok")) {
+			relayLbl = QStringLiteral("None (Public Discovery)");
+		}
+		roomCombo_->setItemText(relayIdx, relayLbl);
+	}
+	roomCombo_->setToolTip(roomCombo_->currentData(Qt::ToolTipRole).toString());
+	adjustComboPopupWidth(roomCombo_);
+	updatingCombos_ = prev;
+
 	saveSettings();
 	if (!pluginToken_.isEmpty()) {
 		api_->saveConfig(pluginToken_, targetRoomId_, sharePolicy_);
